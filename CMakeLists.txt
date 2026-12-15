@@ -146,6 +146,7 @@ origami_add_tool(voztie voztie.c)
 origami_add_tool(origamitag origamitag.c)
 origami_add_tool(origamihalo origamihalo.c)
 origami_add_tool(origamienv origamienv.c)
+origami_add_tool(origamicomb origamicomb.c)
 origami_add_tool(origamidiv origamidiv.c)
 origami_add_tool(origamicen origamicen.c)
 
@@ -154,7 +155,7 @@ origami_add_tool(origamicen origamicen.c)
 # the default "all" target, so these only select subsets)
 # ---------------------------------------------------------------------------
 add_custom_target(origami
-  DEPENDS origamitag origamihalo origamicen origamidiv origamienv
+  DEPENDS origamitag origamihalo origamicen origamicomb origamidiv origamienv
   COMMENT "Building ORIGAMI tools")
 
 add_custom_target(voboz
