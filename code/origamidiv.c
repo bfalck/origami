@@ -108,6 +108,7 @@ int main(int argc, char *argv[]) {
     char *paramfile,tagoutfile[80];    /* param file argv[1] points to and outputfile placeholder */ 
     float xmin,xmax,ymin,ymax,zmin,zmax; /* unused? */ 
 
+    int nbuf;
     int s;              /* block # in OpenMP loop */ 
     float negb2,b2;     /* -boxsize/2 and +boxsize/2, for periodic distance wrapping */
     int ng2,ng4, np2,np3, h, i,i2, j, x,y,z,nhalo,nhalo0,nhalo1,nhalo2,nhaloany, ndiv,divid,npd;  
