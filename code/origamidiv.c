@@ -53,6 +53,7 @@
 
 #include <stdio.h>     /* file reading/writing and printf */
 #include <stdlib.h>    /* malloc (memory allocation), exit, abs */
+#include <unistd.h>
 #include "params.h"    /* names of the global parameters filled by read_parameters() */
 
 /* Shorthand macros (text substitutions done before compiling):
@@ -93,6 +94,24 @@ long divread(char *filename, float ***p, float fact, float boxsize, int np1d, in
 
 int readgadget(char *filename, float ***p);
 
+/* Program usage */
+void print_usage(const char *prog_name) {
+    printf("%s: morphology in a sub-cube.\n\n", prog_name);
+    printf("  DETAILS:\n\n"
+
+           "  Compute ORIGAMI morphology for ONE sub-cube of the simulation\n"
+           "  instead of the whole box. The box's initial particle grid\n"
+           "  (np1d per side) is cut into ndiv x ndiv x ndiv sub-cubes, with\n"
+           "  each npd = np1d/ndiv particles per side. This program loads one\n"
+           "  sub-cube PLUS a \"buffer\" layer that is nbuf thick on every side\n"
+           "  (so np2 = npd + 2*nbuf per side), runs the usual crossing test,\n"
+           "  then throws the buffer away and saves only the sub-cube's particles.\n\n"
+           "  Run it once per sub-cube (divid = 0 .. ndiv^3 - 1); the runs are\n"
+           "  independent and can go in parallel. origamicomb.c then stitches the\n"
+           "  pieces back into one full-box tag file.\n\n");
+    printf("Usage: %s [-h] paramfile ndiv divid\n", prog_name);
+    printf("  -h            Show this help message\n");
+}
 
 /* divid is the subcube id this run is for
 * if ndiv = 4 there are four subcubes per dimension so divid=0 is subcube (0,0,0), divid=1 is (1,0,0)
@@ -100,6 +119,8 @@ int readgadget(char *filename, float ***p);
 
 int main(int argc, char *argv[]) {
     /* variable declarations */ 
+    
+    int opt;
     
     long np;            /* particle count reported by the reader (total in the file) */ 
     float **r;          /* particle positions: r[i][0..2] = x,y,z of particle i */
@@ -124,39 +145,45 @@ int main(int argc, char *argv[]) {
 
     /* END variable declarations */ 
 
+    /* Parse the command line and extract positional arguments. */
+    while ((opt = getopt(argc, argv, "h")) != -1) {
+        switch (opt) {
+            case 'h':
+                print_usage(argv[0]);
+                return 0;
+            case '?':
+                print_usage(argv[0]);
+                return 1;
+            default:
+                print_usage(argv[0]);
+                abort();
+        }
+    }
+
     /*
      * argv[] holds the arguments typed after the program name:
      * argv[1] = parameter file, argv[2] = ndiv, argv[3] = divid. 
-     * Quinn: Changed from argc < 2 to argc < 4 b/c 3 args are actually needed (param, ndiv, divid)
-     * also swapped exit(0) for exit(1)
-    */
-    
-    if (argc < 4) {
-      printf("Not enough arguments. Need parameter file, ndiv, and divid. \n");
-      exit(1);
-    } else paramfile = argv[1];
+     */
+    if (optind == argc - 3) {
+        paramfile = argv[optind];
+        ndiv = atoi(argv[optind+1]);
+        divid = atoi(argv[optind+2]);
+    }
+    else {
+        fprintf(stderr, "You forgot a positional argument.\n\n");
+        fprintf(stderr, "Usage: %s [-h] paramfile ndiv divid\n", argv[0]);
+        return 1;
+    }
     read_parameters(paramfile);   /* Fills posfile, outdir, boxsize, np1d, nbuf, ... */
     
-    /* sscanf converts text to a number; it returns 1 on success. 
-     * If the argument provided for ndiv or divid is not a number it returns 0 & triggers error msg
-    */ 
-    if (sscanf(argv[2],"%d",&ndiv) != 1) { 
-        printf("That's no ndiv; try again.\n");  
-        exit(1);  
-    }  
-    if (sscanf(argv[3],"%d",&divid) != 1) {  
-        printf("That's no divid; try again.\n"); 
-        exit(1);  
-    }  
     /* 
-    Grid of particles must split evenly among the subcubes aka np1d/ndiv has 0 remainder.
-    */
-    if (np1d%ndiv != 0) {  
+     * Grid of particles must split evenly among the subcubes aka np1d/ndiv has 0 remainder.
+     */
+    if (np1d % ndiv != 0) {  
         printf("ndiv must be factor of np1d.\n");  
-	exit(1);  
+        return 1;
     }  
 
-            
     npd = np1d/ndiv;   /* Particles per side of one sub-cube (no buffer) */
 
     b2 = boxsize/2.; /* half sizes of entire box, not subcube */ 
